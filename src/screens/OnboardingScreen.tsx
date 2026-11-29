@@ -1,18 +1,15 @@
 import { Ionicons } from '@expo/vector-icons';
 import React, { useState } from 'react';
 import {
-  ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
-  Pressable,
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { MIN_TOUCH_TARGET } from '../constants/theme';
+import { FormInput, PrimaryButton } from '../components';
 import { useAppState } from '../hooks/useAppState';
 import { useTheme } from '../hooks/useTheme';
 import { ProfileFormErrors } from '../types';
@@ -82,10 +79,8 @@ export function OnboardingScreen() {
               },
             ]}
           >
-            <Text style={[styles.label, { color: theme.colors.text }]}>
-              Your Name
-            </Text>
-            <TextInput
+            <FormInput
+              label="Your Name"
               value={name}
               onChangeText={(text) => {
                 setName(text);
@@ -94,35 +89,14 @@ export function OnboardingScreen() {
                 }
               }}
               placeholder="e.g. Ananya Sharma"
-              placeholderTextColor={theme.colors.textMuted}
+              leftIcon="person-outline"
               autoCapitalize="words"
-              accessibilityLabel="Your Name"
-              style={[
-                styles.input,
-                {
-                  color: theme.colors.text,
-                  backgroundColor: theme.colors.background,
-                  borderColor: errors.name
-                    ? theme.colors.danger
-                    : theme.colors.border,
-                },
-              ]}
+              returnKeyType="next"
+              error={errors.name}
             />
-            {errors.name ? (
-              <Text style={[styles.error, { color: theme.colors.danger }]}>
-                {errors.name}
-              </Text>
-            ) : null}
 
-            <Text
-              style={[
-                styles.label,
-                { color: theme.colors.text, marginTop: 12 },
-              ]}
-            >
-              Phone Number
-            </Text>
-            <TextInput
+            <FormInput
+              label="Phone Number"
               value={phone}
               onChangeText={(text) => {
                 setPhone(text);
@@ -131,44 +105,33 @@ export function OnboardingScreen() {
                 }
               }}
               placeholder="e.g. +91 9876543210"
-              placeholderTextColor={theme.colors.textMuted}
+              leftIcon="call-outline"
               keyboardType="phone-pad"
-              accessibilityLabel="Phone Number"
-              style={[
-                styles.input,
-                {
-                  color: theme.colors.text,
-                  backgroundColor: theme.colors.background,
-                  borderColor: errors.phone
-                    ? theme.colors.danger
-                    : theme.colors.border,
-                },
-              ]}
+              returnKeyType="done"
+              helperText="Shown to co-riders so you can call or SMS to coordinate pickup."
+              error={errors.phone}
             />
-            {errors.phone ? (
-              <Text style={[styles.error, { color: theme.colors.danger }]}>
-                {errors.phone}
-              </Text>
-            ) : null}
 
-            <Pressable
+            <PrimaryButton
+              title="Get Started"
               onPress={() => {
                 void handleContinue();
               }}
-              disabled={saving}
-              accessibilityRole="button"
-              accessibilityLabel="Get Started"
-              style={[
-                styles.button,
-                { backgroundColor: theme.colors.primary, marginTop: 18 },
-              ]}
-            >
-              {saving ? (
-                <ActivityIndicator color="#FFFFFF" />
-              ) : (
-                <Text style={styles.buttonText}>Get Started</Text>
-              )}
-            </Pressable>
+              loading={saving}
+              icon="arrow-forward"
+              style={styles.submitBtn}
+            />
+          </View>
+
+          <View style={styles.offlineNote}>
+            <Ionicons
+              name="cloud-offline-outline"
+              size={16}
+              color={theme.colors.textMuted}
+            />
+            <Text style={[styles.offlineText, { color: theme.colors.textMuted }]}>
+              Saved locally on your device. No account or internet required.
+            </Text>
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
@@ -191,20 +154,13 @@ const styles = StyleSheet.create({
   title: { fontSize: 28, fontWeight: '800', marginBottom: 8 },
   subtitle: { fontSize: 15, lineHeight: 22, marginBottom: 24 },
   card: { borderWidth: 1, padding: 18 },
-  label: { fontSize: 14, fontWeight: '600', marginBottom: 6 },
-  input: {
-    minHeight: MIN_TOUCH_TARGET,
-    borderWidth: 1,
-    borderRadius: 12,
-    paddingHorizontal: 12,
-    fontSize: 15,
-  },
-  error: { fontSize: 12, marginTop: 4 },
-  button: {
-    minHeight: MIN_TOUCH_TARGET,
-    borderRadius: 12,
-    justifyContent: 'center',
+  submitBtn: { marginTop: 6 },
+  offlineNote: {
+    flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    marginTop: 18,
   },
-  buttonText: { color: '#FFFFFF', fontSize: 15, fontWeight: '600' },
+  offlineText: { fontSize: 13 },
 });

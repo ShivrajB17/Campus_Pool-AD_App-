@@ -1,7 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import React, { useState } from 'react';
 import {
-  ActivityIndicator,
   Alert,
   KeyboardAvoidingView,
   Platform,
@@ -9,10 +8,10 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { FormInput, PrimaryButton } from '../components';
 import { MIN_TOUCH_TARGET } from '../constants/theme';
 import { useAppState } from '../hooks/useAppState';
 import { useTheme } from '../hooks/useTheme';
@@ -41,6 +40,7 @@ export function ProfileSettingsScreen() {
   const [phone, setPhone] = useState(user?.phone ?? '');
   const [errors, setErrors] = useState<ProfileFormErrors>({});
   const [saving, setSaving] = useState(false);
+  const [resetting, setResetting] = useState(false);
 
   const handleSaveProfile = async () => {
     const nextErrors = validateProfile(name, phone);
@@ -61,14 +61,22 @@ export function ProfileSettingsScreen() {
   const handleResetDemo = () => {
     Alert.alert(
       'Reset demo data?',
-      'This restores the sample campus rides locally.',
+      'This restores the sample campus rides and removes custom rides created or joined locally.',
       [
         { text: 'Cancel', style: 'cancel' },
         {
           text: 'Reset Data',
           style: 'destructive',
           onPress: () => {
-            void resetDemoData();
+            setResetting(true);
+            resetDemoData()
+              .then(() => {
+                Alert.alert(
+                  'Demo data restored',
+                  'Fresh upcoming sample rides are now loaded.'
+                );
+              })
+              .finally(() => setResetting(false));
           },
         },
       ]
@@ -111,82 +119,44 @@ export function ProfileSettingsScreen() {
               Student Profile
             </Text>
 
-            <Text style={[styles.label, { color: theme.colors.text }]}>
-              Full Name
-            </Text>
-            <TextInput
+            <FormInput
+              label="Full Name"
               value={name}
-              onChangeText={setName}
+              onChangeText={(text) => {
+                setName(text);
+                if (errors.name) {
+                  setErrors((prev) => ({ ...prev, name: undefined }));
+                }
+              }}
               placeholder="Your name"
-              placeholderTextColor={theme.colors.textMuted}
-              accessibilityLabel="Full Name"
-              style={[
-                styles.input,
-                {
-                  color: theme.colors.text,
-                  backgroundColor: theme.colors.background,
-                  borderColor: errors.name
-                    ? theme.colors.danger
-                    : theme.colors.border,
-                },
-              ]}
+              leftIcon="person-outline"
+              autoCapitalize="words"
+              error={errors.name}
             />
-            {errors.name ? (
-              <Text style={[styles.error, { color: theme.colors.danger }]}>
-                {errors.name}
-              </Text>
-            ) : null}
 
-            <Text
-              style={[
-                styles.label,
-                { color: theme.colors.text, marginTop: 12 },
-              ]}
-            >
-              Phone Number
-            </Text>
-            <TextInput
+            <FormInput
+              label="Phone Number"
               value={phone}
-              onChangeText={setPhone}
+              onChangeText={(text) => {
+                setPhone(text);
+                if (errors.phone) {
+                  setErrors((prev) => ({ ...prev, phone: undefined }));
+                }
+              }}
               placeholder="+91 9876543210"
-              placeholderTextColor={theme.colors.textMuted}
+              leftIcon="call-outline"
               keyboardType="phone-pad"
-              accessibilityLabel="Phone Number"
-              style={[
-                styles.input,
-                {
-                  color: theme.colors.text,
-                  backgroundColor: theme.colors.background,
-                  borderColor: errors.phone
-                    ? theme.colors.danger
-                    : theme.colors.border,
-                },
-              ]}
+              error={errors.phone}
             />
-            {errors.phone ? (
-              <Text style={[styles.error, { color: theme.colors.danger }]}>
-                {errors.phone}
-              </Text>
-            ) : null}
 
-            <Pressable
+            <PrimaryButton
+              title="Save Profile"
               onPress={() => {
                 void handleSaveProfile();
               }}
-              disabled={saving}
-              accessibilityRole="button"
-              accessibilityLabel="Save Profile"
-              style={[
-                styles.button,
-                { backgroundColor: theme.colors.primary, marginTop: 14 },
-              ]}
-            >
-              {saving ? (
-                <ActivityIndicator color="#FFFFFF" />
-              ) : (
-                <Text style={styles.buttonText}>Save Profile</Text>
-              )}
-            </Pressable>
+              loading={saving}
+              icon="save-outline"
+            />
           </View>
 
           <View
@@ -211,6 +181,7 @@ export function ProfileSettingsScreen() {
                     onPress={() => setPreference(opt.key)}
                     accessibilityRole="button"
                     accessibilityLabel={`Theme ${opt.label}`}
+                    accessibilityState={{ selected }}
                     style={[
                       styles.themeOption,
                       {
@@ -233,13 +204,14 @@ export function ProfileSettingsScreen() {
                       }
                     />
                     <Text
-                      style={{
-                        fontSize: 14,
-                        fontWeight: '600',
-                        color: selected
-                          ? theme.colors.chipActiveText
-                          : theme.colors.chipText,
-                      }}
+                      style={[
+                        styles.themeLabel,
+                        {
+                          color: selected
+                            ? theme.colors.chipActiveText
+                            : theme.colors.chipText,
+                        },
+                      ]}
                     >
                       {opt.label}
                     </Text>
@@ -265,21 +237,18 @@ export function ProfileSettingsScreen() {
             <Text
               style={[styles.infoText, { color: theme.colors.textSecondary }]}
             >
-              {rides.length} rides currently saved locally.
+              {rides.length} {rides.length === 1 ? 'ride' : 'rides'} currently
+              saved locally. Resetting restores the sample campus rides with
+              upcoming times.
             </Text>
-            <Pressable
+            <PrimaryButton
+              title="Reset Demo Data"
               onPress={handleResetDemo}
-              accessibilityRole="button"
-              accessibilityLabel="Reset Demo Data"
-              style={[
-                styles.outlineBtn,
-                { borderColor: theme.colors.border },
-              ]}
-            >
-              <Text style={[styles.outlineText, { color: theme.colors.text }]}>
-                Reset Demo Data
-              </Text>
-            </Pressable>
+              variant="outline"
+              loading={resetting}
+              icon="refresh-outline"
+              style={styles.resetBtn}
+            />
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
@@ -295,22 +264,6 @@ const styles = StyleSheet.create({
   subtitle: { fontSize: 13, marginTop: 2, marginBottom: 14 },
   card: { borderWidth: 1, padding: 16, marginBottom: 14 },
   sectionTitle: { fontSize: 16, fontWeight: '700', marginBottom: 12 },
-  label: { fontSize: 14, fontWeight: '600', marginBottom: 6 },
-  input: {
-    minHeight: MIN_TOUCH_TARGET,
-    borderWidth: 1,
-    borderRadius: 12,
-    paddingHorizontal: 12,
-    fontSize: 15,
-  },
-  error: { fontSize: 12, marginTop: 4 },
-  button: {
-    minHeight: MIN_TOUCH_TARGET,
-    borderRadius: 12,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  buttonText: { color: '#FFFFFF', fontSize: 15, fontWeight: '600' },
   themeRow: { flexDirection: 'row', gap: 8 },
   themeOption: {
     flex: 1,
@@ -322,13 +275,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 6,
   },
-  infoText: { fontSize: 14, marginBottom: 12 },
-  outlineBtn: {
-    minHeight: MIN_TOUCH_TARGET,
-    borderRadius: 12,
-    borderWidth: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  outlineText: { fontSize: 15, fontWeight: '600' },
+  themeLabel: { fontSize: 14, fontWeight: '600' },
+  infoText: { fontSize: 14, lineHeight: 20, marginBottom: 14 },
+  resetBtn: { marginTop: 2 },
 });
