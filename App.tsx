@@ -1,33 +1,40 @@
 import { StatusBar } from 'expo-status-bar';
 import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { AppProvider } from './src/context/AppContext';
+import { ThemeProvider } from './src/context/ThemeContext';
+import { useAppState } from './src/hooks/useAppState';
+import { useTheme } from './src/hooks/useTheme';
+import { AppNavigator } from './src/navigation/AppNavigator';
 
-export default function App() {
+function StatusBarWrapper() {
+  const { theme } = useTheme();
+  return <StatusBar style={theme.isDark ? 'light' : 'dark'} />;
+}
+
+function ThemedRoot() {
+  const {
+    state: { themePreference },
+    setThemePreference,
+  } = useAppState();
+
   return (
-    <View style={styles.container}>
-      <Text style={styles.title}>CampusPool</Text>
-      <Text style={styles.subtitle}>Campus Commute & Ride Pool Matcher</Text>
-      <StatusBar style="auto" />
-    </View>
+    <ThemeProvider
+      preference={themePreference}
+      onChangePreference={setThemePreference}
+    >
+      <StatusBarWrapper />
+      <AppNavigator />
+    </ThemeProvider>
   );
 }
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#F4F7FB',
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: 24,
-  },
-  title: {
-    fontSize: 28,
-    fontWeight: '700',
-    color: '#0F172A',
-  },
-  subtitle: {
-    marginTop: 8,
-    fontSize: 15,
-    color: '#475569',
-  },
-});
+export default function App() {
+  return (
+    <SafeAreaProvider>
+      <AppProvider>
+        <ThemedRoot />
+      </AppProvider>
+    </SafeAreaProvider>
+  );
+}
