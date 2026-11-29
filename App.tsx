@@ -19,10 +19,7 @@ function ThemedRoot() {
   } = useAppState();
 
   return (
-    <ThemeProvider
-      preference={themePreference}
-      onChangePreference={setThemePreference}
-    >
+    <ThemeProvider preference={themePreference} onChangePreference={setThemePreference}>
       <StatusBarWrapper />
       <AppNavigator />
     </ThemeProvider>
