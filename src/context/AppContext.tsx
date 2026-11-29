@@ -50,7 +50,8 @@ type AppAction =
   | { type: 'CANCEL_RIDE'; payload: { rideId: string } }
   | { type: 'SET_FILTERS'; payload: Partial<RideFilters> }
   | { type: 'CLEAR_FILTERS' }
-  | { type: 'SET_THEME'; payload: ThemePreference };
+  | { type: 'SET_THEME'; payload: ThemePreference }
+  | { type: 'RESET_DEMO_DATA'; payload: Ride[] };
 
 const initialState: AppState = {
   isHydrated: false,
@@ -84,11 +85,7 @@ function appReducer(state: AppState, action: AppAction): AppState {
           creatorPhone: isCreator ? updatedUser.phone : ride.creatorPhone,
           riders: ride.riders.map((rider) =>
             rider.id === updatedUser.id
-              ? {
-                  id: updatedUser.id,
-                  name: updatedUser.name,
-                  phone: updatedUser.phone,
-                }
+              ? { id: updatedUser.id, name: updatedUser.name, phone: updatedUser.phone }
               : rider
           ),
         };
@@ -161,6 +158,11 @@ function appReducer(state: AppState, action: AppAction): AppState {
         ...state,
         themePreference: action.payload,
       };
+    case 'RESET_DEMO_DATA':
+      return {
+        ...state,
+        rides: action.payload,
+      };
     default:
       return state;
   }
@@ -176,6 +178,7 @@ export interface AppContextValue {
   updateFilters: (partial: Partial<RideFilters>) => void;
   clearFilters: () => void;
   setThemePreference: (pref: ThemePreference) => void;
+  resetDemoData: () => Promise<void>;
   refreshRides: () => Promise<void>;
 }
 
@@ -332,6 +335,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     storageService.saveThemePreference(pref);
   }, []);
 
+  const resetDemoData = useCallback(async () => {
+    const fresh = await storageService.resetDemoData();
+    dispatch({ type: 'RESET_DEMO_DATA', payload: fresh });
+  }, []);
+
   const refreshRides = useCallback(async () => {
     const hydrated = await storageService.hydrate();
     dispatch({ type: 'HYDRATE_SUCCESS', payload: hydrated });
@@ -348,6 +356,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       updateFilters,
       clearFilters,
       setThemePreference,
+      resetDemoData,
       refreshRides,
     }),
     [
@@ -360,6 +369,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       updateFilters,
       clearFilters,
       setThemePreference,
+      resetDemoData,
       refreshRides,
     ]
   );

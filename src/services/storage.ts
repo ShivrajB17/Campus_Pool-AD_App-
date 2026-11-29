@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { CURRENT_SEED_VERSION, STORAGE_KEYS } from '../constants/storageKeys';
 import { Ride, RideFilters, ThemePreference, User } from '../types';
+import { createSeedRides } from '../utils/seedData';
 
 export const DEFAULT_FILTERS: RideFilters = {
   origin: '',
@@ -72,8 +73,7 @@ function sanitizeFilters(value: unknown): RideFilters {
   return {
     origin: typeof f.origin === 'string' ? f.origin : '',
     destination: typeof f.destination === 'string' ? f.destination : '',
-    availableOnly:
-      typeof f.availableOnly === 'boolean' ? f.availableOnly : false,
+    availableOnly: typeof f.availableOnly === 'boolean' ? f.availableOnly : false,
     timeRange,
   };
 }
@@ -105,12 +105,19 @@ class StorageService {
       );
       const user = isValidUser(parsedUser) ? parsedUser : null;
 
-      const parsedRides = safeParseJson<unknown>(
-        map.get(STORAGE_KEYS.RIDES) ?? null
-      );
-      const rides = Array.isArray(parsedRides)
-        ? parsedRides.filter(isValidRide)
-        : [];
+      const seedVersionRaw = map.get(STORAGE_KEYS.SEED_VERSION);
+      const parsedRides = safeParseJson<unknown>(map.get(STORAGE_KEYS.RIDES) ?? null);
+      let rides: Ride[] = [];
+
+      if (Array.isArray(parsedRides)) {
+        rides = parsedRides.filter(isValidRide);
+      } else if (!seedVersionRaw) {
+        rides = createSeedRides();
+        await AsyncStorage.multiSet([
+          [STORAGE_KEYS.RIDES, JSON.stringify(rides)],
+          [STORAGE_KEYS.SEED_VERSION, String(CURRENT_SEED_VERSION)],
+        ]);
+      }
 
       const filters = sanitizeFilters(
         safeParseJson<unknown>(map.get(STORAGE_KEYS.FILTERS) ?? null)
@@ -126,7 +133,7 @@ class StorageService {
     } catch {
       return {
         user: null,
-        rides: [],
+        rides: createSeedRides(),
         filters: DEFAULT_FILTERS,
         themePreference: 'system',
       };
@@ -136,10 +143,7 @@ class StorageService {
   async saveUser(user: User | null): Promise<void> {
     try {
       if (user) {
-        await AsyncStorage.setItem(
-          STORAGE_KEYS.USER_PROFILE,
-          JSON.stringify(user)
-        );
+        await AsyncStorage.setItem(STORAGE_KEYS.USER_PROFILE, JSON.stringify(user));
       } else {
         await AsyncStorage.removeItem(STORAGE_KEYS.USER_PROFILE);
       }
@@ -194,6 +198,12 @@ class StorageService {
     } catch {
       // No-op
     }
+  }
+
+  async resetDemoData(): Promise<Ride[]> {
+    const fresh = createSeedRides();
+    await this.saveRidesImmediate(fresh);
+    return fresh;
   }
 }
 
