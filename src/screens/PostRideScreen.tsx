@@ -21,6 +21,11 @@ import { MIN_TOUCH_TARGET } from '../constants/theme';
 import { useAppState } from '../hooks/useAppState';
 import { useTheme } from '../hooks/useTheme';
 import { MainTabParamList } from '../navigation/types';
+import {
+  triggerErrorHaptic,
+  triggerLightHaptic,
+  triggerSuccessHaptic,
+} from '../services/haptics';
 import { detectPickupLocation } from '../services/location';
 import { RideFormErrors } from '../types';
 import { calculatePerPersonFare, formatInr } from '../utils/fare';
@@ -31,8 +36,7 @@ const SEAT_QUICK_OPTIONS = ['2', '3', '4', '6'];
 
 export function PostRideScreen() {
   const { theme } = useTheme();
-  const navigation =
-    useNavigation<BottomTabNavigationProp<MainTabParamList, 'Post'>>();
+  const navigation = useNavigation<BottomTabNavigationProp<MainTabParamList, 'Post'>>();
   const { createRide } = useAppState();
 
   const [origin, setOrigin] = useState('');
@@ -54,6 +58,7 @@ export function PostRideScreen() {
   const [pickerMode, setPickerMode] = useState<'date' | 'time' | null>(null);
 
   const handleUseLocation = async () => {
+    void triggerLightHaptic();
     setLocating(true);
     setLocationBanner(null);
     try {
@@ -67,9 +72,7 @@ export function PostRideScreen() {
         });
       } else {
         setLocationBanner({
-          text:
-            result.message ??
-            'Location unavailable. Select a campus preset below.',
+          text: result.message ?? 'Location unavailable. Select a campus preset below.',
           tone: 'warning',
         });
       }
@@ -78,10 +81,7 @@ export function PostRideScreen() {
     }
   };
 
-  const handlePickerChange = (
-    event: DateTimePickerEvent,
-    selectedDate?: Date
-  ) => {
+  const handlePickerChange = (event: DateTimePickerEvent, selectedDate?: Date) => {
     if (Platform.OS === 'android') {
       const currentMode = pickerMode;
       setPickerMode(null);
@@ -97,12 +97,7 @@ export function PostRideScreen() {
             selectedDate.getDate()
           );
         } else {
-          updated.setHours(
-            selectedDate.getHours(),
-            selectedDate.getMinutes(),
-            0,
-            0
-          );
+          updated.setHours(selectedDate.getHours(), selectedDate.getMinutes(), 0, 0);
         }
         return updated;
       });
@@ -132,6 +127,7 @@ export function PostRideScreen() {
     setErrors(nextErrors);
 
     if (hasErrors(nextErrors)) {
+      void triggerErrorHaptic();
       return;
     }
 
@@ -145,10 +141,12 @@ export function PostRideScreen() {
     });
 
     if (!res.ok) {
+      void triggerErrorHaptic();
       setErrors({ origin: res.error ?? 'Could not post ride.' });
       return;
     }
 
+    void triggerSuccessHaptic();
     setOrigin('');
     setDestination('');
     setDepartureTime(getDefaultDepartureDate());
@@ -173,12 +171,8 @@ export function PostRideScreen() {
           contentContainerStyle={styles.scrollContent}
           keyboardShouldPersistTaps="handled"
         >
-          <Text style={[styles.title, { color: theme.colors.text }]}>
-            Post a Ride
-          </Text>
-          <Text
-            style={[styles.subtitle, { color: theme.colors.textSecondary }]}
-          >
+          <Text style={[styles.title, { color: theme.colors.text }]}>Post a Ride</Text>
+          <Text style={[styles.subtitle, { color: theme.colors.textSecondary }]}>
             Share your cab or auto details so other students can split the fare.
           </Text>
 
@@ -216,12 +210,7 @@ export function PostRideScreen() {
                   size={15}
                   color={theme.colors.primary}
                 />
-                <Text
-                  style={[
-                    styles.locationBtnText,
-                    { color: theme.colors.primary },
-                  ]}
-                >
+                <Text style={[styles.locationBtnText, { color: theme.colors.primary }]}>
                   {locating ? 'Locating…' : 'Use my location'}
                 </Text>
               </Pressable>
@@ -327,9 +316,10 @@ export function PostRideScreen() {
             </Text>
             <View style={styles.dateTimeRow}>
               <Pressable
-                onPress={() =>
-                  setPickerMode((prev) => (prev === 'date' ? null : 'date'))
-                }
+                onPress={() => {
+                  void triggerLightHaptic();
+                  setPickerMode((prev) => (prev === 'date' ? null : 'date'));
+                }}
                 accessibilityRole="button"
                 accessibilityLabel="Select departure date"
                 style={[
@@ -360,9 +350,10 @@ export function PostRideScreen() {
               </Pressable>
 
               <Pressable
-                onPress={() =>
-                  setPickerMode((prev) => (prev === 'time' ? null : 'time'))
-                }
+                onPress={() => {
+                  void triggerLightHaptic();
+                  setPickerMode((prev) => (prev === 'time' ? null : 'time'));
+                }}
                 accessibilityRole="button"
                 accessibilityLabel="Select departure time"
                 style={[
@@ -375,11 +366,7 @@ export function PostRideScreen() {
                   },
                 ]}
               >
-                <Ionicons
-                  name="time-outline"
-                  size={18}
-                  color={theme.colors.primary}
-                />
+                <Ionicons name="time-outline" size={18} color={theme.colors.primary} />
                 <Text
                   style={[styles.dateTimeBtnText, { color: theme.colors.text }]}
                   numberOfLines={1}
@@ -439,6 +426,7 @@ export function PostRideScreen() {
                     <Pressable
                       key={seatCount}
                       onPress={() => {
+                        void triggerLightHaptic();
                         setTotalSeats(seatCount);
                         setErrors((prev) => ({
                           ...prev,
@@ -545,6 +533,7 @@ export function PostRideScreen() {
               onPress={handleSubmit}
               icon="checkmark-circle-outline"
               style={styles.submitBtn}
+              skipHaptic
             />
           </View>
         </ScrollView>
@@ -554,19 +543,39 @@ export function PostRideScreen() {
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1 },
-  flex: { flex: 1 },
-  scrollContent: { padding: 16, paddingBottom: 36 },
-  title: { fontSize: 24, fontWeight: '800' },
-  subtitle: { fontSize: 14, marginTop: 4, marginBottom: 14 },
-  card: { borderWidth: 1, padding: 16 },
+  safe: {
+    flex: 1,
+  },
+  flex: {
+    flex: 1,
+  },
+  scrollContent: {
+    padding: 16,
+    paddingBottom: 36,
+  },
+  title: {
+    fontSize: 24,
+    fontWeight: '800',
+  },
+  subtitle: {
+    fontSize: 14,
+    marginTop: 4,
+    marginBottom: 14,
+  },
+  card: {
+    borderWidth: 1,
+    padding: 16,
+  },
   sectionHeaderRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     marginBottom: 10,
   },
-  sectionLabel: { fontSize: 15, fontWeight: '700' },
+  sectionLabel: {
+    fontSize: 15,
+    fontWeight: '700',
+  },
   locationBtn: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -576,7 +585,10 @@ const styles = StyleSheet.create({
     borderRadius: 9999,
     gap: 5,
   },
-  locationBtnText: { fontSize: 13, fontWeight: '700' },
+  locationBtnText: {
+    fontSize: 13,
+    fontWeight: '700',
+  },
   banner: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -585,9 +597,19 @@ const styles = StyleSheet.create({
     marginBottom: 12,
     gap: 8,
   },
-  bannerText: { flex: 1, fontSize: 13, fontWeight: '500' },
-  fieldLabel: { fontSize: 14, fontWeight: '600' },
-  dateTimeRow: { flexDirection: 'row', gap: 10 },
+  bannerText: {
+    flex: 1,
+    fontSize: 13,
+    fontWeight: '500',
+  },
+  fieldLabel: {
+    fontSize: 14,
+    fontWeight: '600',
+  },
+  dateTimeRow: {
+    flexDirection: 'row',
+    gap: 10,
+  },
   dateTimeBtn: {
     flex: 1,
     flexDirection: 'row',
@@ -598,13 +620,34 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     gap: 8,
   },
-  dateTimeBtnText: { fontSize: 14, fontWeight: '600' },
-  helperDate: { fontSize: 12, marginTop: 6, marginBottom: 10 },
-  errorText: { fontSize: 12, fontWeight: '500', marginBottom: 10 },
-  pickerContainer: { marginBottom: 14 },
-  donePickerBtn: { marginTop: 8 },
-  seatsSection: { marginTop: 4 },
-  seatQuickRow: { flexDirection: 'row', gap: 8, marginBottom: 10 },
+  dateTimeBtnText: {
+    fontSize: 14,
+    fontWeight: '600',
+  },
+  helperDate: {
+    fontSize: 12,
+    marginTop: 6,
+    marginBottom: 10,
+  },
+  errorText: {
+    fontSize: 12,
+    fontWeight: '500',
+    marginBottom: 10,
+  },
+  pickerContainer: {
+    marginBottom: 14,
+  },
+  donePickerBtn: {
+    marginTop: 8,
+  },
+  seatsSection: {
+    marginTop: 4,
+  },
+  seatQuickRow: {
+    flexDirection: 'row',
+    gap: 8,
+    marginBottom: 10,
+  },
   seatPill: {
     flex: 1,
     minHeight: MIN_TOUCH_TARGET - 6,
@@ -613,6 +656,11 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
   },
-  seatPillText: { fontSize: 13, fontWeight: '600' },
-  submitBtn: { marginTop: 6 },
+  seatPillText: {
+    fontSize: 13,
+    fontWeight: '600',
+  },
+  submitBtn: {
+    marginTop: 6,
+  },
 });

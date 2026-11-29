@@ -2,12 +2,19 @@ import { Ionicons } from '@expo/vector-icons';
 import { RouteProp, useNavigation, useRoute } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import React from 'react';
-import { Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { EmptyState, PrimaryButton, SeatBadge } from '../components';
+import { MIN_TOUCH_TARGET } from '../constants/theme';
 import { useAppState } from '../hooks/useAppState';
 import { useTheme } from '../hooks/useTheme';
 import { RootStackParamList } from '../navigation/types';
+import {
+  triggerErrorHaptic,
+  triggerSuccessHaptic,
+  triggerWarningHaptic,
+} from '../services/haptics';
+import { openPhoneDialer, openSmsComposer } from '../services/linking';
 import {
   calculatePerPersonFare,
   formatInr,
@@ -18,10 +25,7 @@ import {
 import { formatDepartureTime, isPastRide } from '../utils/time';
 
 type DetailsRouteProp = RouteProp<RootStackParamList, 'RideDetails'>;
-type DetailsNavProp = NativeStackNavigationProp<
-  RootStackParamList,
-  'RideDetails'
->;
+type DetailsNavProp = NativeStackNavigationProp<RootStackParamList, 'RideDetails'>;
 
 export function RideDetailsScreen() {
   const { theme } = useTheme();
@@ -62,11 +66,18 @@ export function RideDetailsScreen() {
   const isCreator = Boolean(user && ride.creatorId === user.id);
   const isJoined = Boolean(user && ride.riders.some((r) => r.id === user.id));
 
+  const smsIntro = `Hi! Reaching out on CampusPool about the ride from ${ride.origin} to ${ride.destination} (${formatDepartureTime(
+    ride.departureTime
+  )}).`;
+
   const handleJoin = () => {
     const res = joinRide(ride.id);
     if (!res.ok) {
+      void triggerErrorHaptic();
       Alert.alert('Cannot join ride', res.error ?? 'Something went wrong.');
+      return;
     }
+    void triggerSuccessHaptic();
   };
 
   const handleLeave = () => {
@@ -81,8 +92,11 @@ export function RideDetailsScreen() {
           onPress: () => {
             const res = leaveRide(ride.id);
             if (!res.ok) {
+              void triggerErrorHaptic();
               Alert.alert('Cannot leave', res.error ?? 'Unable to leave.');
+              return;
             }
+            void triggerWarningHaptic();
           },
         },
       ]
@@ -101,9 +115,11 @@ export function RideDetailsScreen() {
           onPress: () => {
             const res = cancelRide(ride.id);
             if (!res.ok) {
+              void triggerErrorHaptic();
               Alert.alert('Error', res.error ?? 'Could not cancel ride.');
               return;
             }
+            void triggerWarningHaptic();
             navigation.goBack();
           },
         },
@@ -154,15 +170,9 @@ export function RideDetailsScreen() {
 
           <View style={styles.routeBlock}>
             <View style={styles.routePoint}>
-              <Ionicons
-                name="radio-button-on"
-                size={16}
-                color={theme.colors.primary}
-              />
+              <Ionicons name="radio-button-on" size={16} color={theme.colors.primary} />
               <View style={styles.routePointText}>
-                <Text
-                  style={[styles.routeLabel, { color: theme.colors.textMuted }]}
-                >
+                <Text style={[styles.routeLabel, { color: theme.colors.textMuted }]}>
                   PICKUP
                 </Text>
                 <Text style={[styles.routePlace, { color: theme.colors.text }]}>
@@ -172,18 +182,13 @@ export function RideDetailsScreen() {
             </View>
 
             <View
-              style={[
-                styles.routeConnector,
-                { backgroundColor: theme.colors.border },
-              ]}
+              style={[styles.routeConnector, { backgroundColor: theme.colors.border }]}
             />
 
             <View style={styles.routePoint}>
               <Ionicons name="location" size={16} color={theme.colors.success} />
               <View style={styles.routePointText}>
-                <Text
-                  style={[styles.routeLabel, { color: theme.colors.textMuted }]}
-                >
+                <Text style={[styles.routeLabel, { color: theme.colors.textMuted }]}>
                   DROP-OFF
                 </Text>
                 <Text style={[styles.routePlace, { color: theme.colors.text }]}>
@@ -244,9 +249,7 @@ export function RideDetailsScreen() {
                 },
               ]}
             >
-              <Text
-                style={[styles.notesLabel, { color: theme.colors.textSecondary }]}
-              >
+              <Text style={[styles.notesLabel, { color: theme.colors.textSecondary }]}>
                 Host Notes
               </Text>
               <Text style={[styles.notesText, { color: theme.colors.text }]}>
@@ -269,9 +272,7 @@ export function RideDetailsScreen() {
           <Text style={[styles.sectionTitle, { color: theme.colors.text }]}>
             Riders ({occupied}/{ride.totalSeats})
           </Text>
-          <Text
-            style={[styles.sectionSub, { color: theme.colors.textSecondary }]}
-          >
+          <Text style={[styles.sectionSub, { color: theme.colors.textSecondary }]}>
             {remaining > 0
               ? `${remaining} ${remaining === 1 ? 'seat' : 'seats'} still open · fare splits live as students join`
               : 'Ride is currently full'}
@@ -350,6 +351,47 @@ export function RideDetailsScreen() {
                     </Text>
                   </View>
                 </View>
+
+                {!isMe ? (
+                  <View style={styles.contactActions}>
+                    <Pressable
+                      onPress={() => {
+                        void openPhoneDialer(rider.phone);
+                      }}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Call ${rider.name}`}
+                      style={({ pressed }) => [
+                        styles.iconActionBtn,
+                        {
+                          backgroundColor: theme.colors.successSoft,
+                          opacity: pressed ? 0.75 : 1,
+                        },
+                      ]}
+                    >
+                      <Ionicons name="call" size={18} color={theme.colors.success} />
+                    </Pressable>
+                    <Pressable
+                      onPress={() => {
+                        void openSmsComposer(rider.phone, smsIntro);
+                      }}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Send SMS to ${rider.name}`}
+                      style={({ pressed }) => [
+                        styles.iconActionBtn,
+                        {
+                          backgroundColor: theme.colors.primarySoft,
+                          opacity: pressed ? 0.75 : 1,
+                        },
+                      ]}
+                    >
+                      <Ionicons
+                        name="chatbubble-ellipses"
+                        size={18}
+                        color={theme.colors.primary}
+                      />
+                    </Pressable>
+                  </View>
+                ) : null}
               </View>
             );
           })}
@@ -378,6 +420,7 @@ export function RideDetailsScreen() {
             onPress={handleCancel}
             variant="danger"
             icon="trash-outline"
+            skipHaptic
           />
         ) : isJoined ? (
           <PrimaryButton
@@ -385,6 +428,7 @@ export function RideDetailsScreen() {
             onPress={handleLeave}
             variant="outline"
             icon="exit-outline"
+            skipHaptic
           />
         ) : remaining <= 0 ? (
           <PrimaryButton
@@ -400,6 +444,7 @@ export function RideDetailsScreen() {
             )} / person`}
             onPress={handleJoin}
             icon="checkmark-circle-outline"
+            skipHaptic
           />
         )}
       </View>
@@ -408,23 +453,59 @@ export function RideDetailsScreen() {
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1 },
-  missingWrapper: { flex: 1, padding: 16, justifyContent: 'center' },
-  scrollContent: { padding: 16, paddingBottom: 24 },
-  card: { borderWidth: 1, padding: 16, marginBottom: 14 },
+  safe: {
+    flex: 1,
+  },
+  missingWrapper: {
+    flex: 1,
+    padding: 16,
+    justifyContent: 'center',
+  },
+  scrollContent: {
+    padding: 16,
+    paddingBottom: 24,
+  },
+  card: {
+    borderWidth: 1,
+    padding: 16,
+    marginBottom: 14,
+  },
   badgeRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     marginBottom: 16,
   },
-  timeRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  timeText: { fontSize: 14, fontWeight: '700' },
-  routeBlock: { marginBottom: 16 },
-  routePoint: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  routePointText: { flex: 1 },
-  routeLabel: { fontSize: 11, fontWeight: '700', letterSpacing: 0.6 },
-  routePlace: { fontSize: 18, fontWeight: '700', marginTop: 2 },
+  timeRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  timeText: {
+    fontSize: 14,
+    fontWeight: '700',
+  },
+  routeBlock: {
+    marginBottom: 16,
+  },
+  routePoint: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  routePointText: {
+    flex: 1,
+  },
+  routeLabel: {
+    fontSize: 11,
+    fontWeight: '700',
+    letterSpacing: 0.6,
+  },
+  routePlace: {
+    fontSize: 18,
+    fontWeight: '700',
+    marginTop: 2,
+  },
   routeConnector: {
     width: 2,
     height: 18,
@@ -437,15 +518,45 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     paddingVertical: 12,
   },
-  statCell: { flex: 1, alignItems: 'center' },
-  statLabel: { fontSize: 12, fontWeight: '500' },
-  statValue: { fontSize: 18, fontWeight: '800', marginTop: 2 },
-  statDivider: { width: 1, marginVertical: 4 },
-  notesBox: { marginTop: 14, padding: 12 },
-  notesLabel: { fontSize: 12, fontWeight: '700', marginBottom: 4 },
-  notesText: { fontSize: 14, lineHeight: 20 },
-  sectionTitle: { fontSize: 17, fontWeight: '700' },
-  sectionSub: { fontSize: 13, marginTop: 2, marginBottom: 12 },
+  statCell: {
+    flex: 1,
+    alignItems: 'center',
+  },
+  statLabel: {
+    fontSize: 12,
+    fontWeight: '500',
+  },
+  statValue: {
+    fontSize: 18,
+    fontWeight: '800',
+    marginTop: 2,
+  },
+  statDivider: {
+    width: 1,
+    marginVertical: 4,
+  },
+  notesBox: {
+    marginTop: 14,
+    padding: 12,
+  },
+  notesLabel: {
+    fontSize: 12,
+    fontWeight: '700',
+    marginBottom: 4,
+  },
+  notesText: {
+    fontSize: 14,
+    lineHeight: 20,
+  },
+  sectionTitle: {
+    fontSize: 17,
+    fontWeight: '700',
+  },
+  sectionSub: {
+    fontSize: 13,
+    marginTop: 2,
+    marginBottom: 12,
+  },
   riderRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -466,13 +577,47 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginRight: 12,
   },
-  avatarText: { fontSize: 16, fontWeight: '700' },
-  riderNameBlock: { flex: 1 },
-  nameBadgeRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  riderName: { fontSize: 15, fontWeight: '600', flexShrink: 1 },
-  hostBadge: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: 9999 },
-  hostBadgeText: { fontSize: 11, fontWeight: '700' },
-  riderPhone: { fontSize: 13, marginTop: 2 },
+  avatarText: {
+    fontSize: 16,
+    fontWeight: '700',
+  },
+  riderNameBlock: {
+    flex: 1,
+  },
+  nameBadgeRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  riderName: {
+    fontSize: 15,
+    fontWeight: '600',
+    flexShrink: 1,
+  },
+  hostBadge: {
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 9999,
+  },
+  hostBadgeText: {
+    fontSize: 11,
+    fontWeight: '700',
+  },
+  riderPhone: {
+    fontSize: 13,
+    marginTop: 2,
+  },
+  contactActions: {
+    flexDirection: 'row',
+    gap: 8,
+  },
+  iconActionBtn: {
+    width: MIN_TOUCH_TARGET,
+    height: MIN_TOUCH_TARGET,
+    borderRadius: 22,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
   footer: {
     paddingHorizontal: 16,
     paddingTop: 12,

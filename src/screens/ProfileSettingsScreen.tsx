@@ -15,6 +15,11 @@ import { FormInput, PrimaryButton } from '../components';
 import { MIN_TOUCH_TARGET } from '../constants/theme';
 import { useAppState } from '../hooks/useAppState';
 import { useTheme } from '../hooks/useTheme';
+import {
+  triggerErrorHaptic,
+  triggerLightHaptic,
+  triggerSuccessHaptic,
+} from '../services/haptics';
 import { ProfileFormErrors, ThemePreference } from '../types';
 import { hasErrors, validateProfile } from '../utils/validation';
 
@@ -46,12 +51,14 @@ export function ProfileSettingsScreen() {
     const nextErrors = validateProfile(name, phone);
     setErrors(nextErrors);
     if (hasErrors(nextErrors)) {
+      await triggerErrorHaptic();
       return;
     }
 
     setSaving(true);
     try {
       await saveProfile(name, phone);
+      await triggerSuccessHaptic();
       Alert.alert('Profile updated', 'Your student profile has been saved.');
     } finally {
       setSaving(false);
@@ -70,7 +77,8 @@ export function ProfileSettingsScreen() {
           onPress: () => {
             setResetting(true);
             resetDemoData()
-              .then(() => {
+              .then(async () => {
+                await triggerSuccessHaptic();
                 Alert.alert(
                   'Demo data restored',
                   'Fresh upcoming sample rides are now loaded.'
@@ -99,9 +107,7 @@ export function ProfileSettingsScreen() {
           <Text style={[styles.title, { color: theme.colors.text }]}>
             Profile & Settings
           </Text>
-          <Text
-            style={[styles.subtitle, { color: theme.colors.textSecondary }]}
-          >
+          <Text style={[styles.subtitle, { color: theme.colors.textSecondary }]}>
             Stored locally on this device · works offline
           </Text>
 
@@ -156,6 +162,7 @@ export function ProfileSettingsScreen() {
               }}
               loading={saving}
               icon="save-outline"
+              skipHaptic
             />
           </View>
 
@@ -178,7 +185,10 @@ export function ProfileSettingsScreen() {
                 return (
                   <Pressable
                     key={opt.key}
-                    onPress={() => setPreference(opt.key)}
+                    onPress={() => {
+                      void triggerLightHaptic();
+                      setPreference(opt.key);
+                    }}
                     accessibilityRole="button"
                     accessibilityLabel={`Theme ${opt.label}`}
                     accessibilityState={{ selected }}
@@ -198,9 +208,7 @@ export function ProfileSettingsScreen() {
                       name={opt.icon}
                       size={16}
                       color={
-                        selected
-                          ? theme.colors.chipActiveText
-                          : theme.colors.chipText
+                        selected ? theme.colors.chipActiveText : theme.colors.chipText
                       }
                     />
                     <Text
@@ -234,12 +242,9 @@ export function ProfileSettingsScreen() {
             <Text style={[styles.sectionTitle, { color: theme.colors.text }]}>
               Demo & Local Storage
             </Text>
-            <Text
-              style={[styles.infoText, { color: theme.colors.textSecondary }]}
-            >
-              {rides.length} {rides.length === 1 ? 'ride' : 'rides'} currently
-              saved locally. Resetting restores the sample campus rides with
-              upcoming times.
+            <Text style={[styles.infoText, { color: theme.colors.textSecondary }]}>
+              {rides.length} {rides.length === 1 ? 'ride' : 'rides'} currently saved
+              locally. Resetting restores the sample campus rides with upcoming times.
             </Text>
             <PrimaryButton
               title="Reset Demo Data"
@@ -257,14 +262,39 @@ export function ProfileSettingsScreen() {
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1 },
-  flex: { flex: 1 },
-  scrollContent: { padding: 16, paddingBottom: 32 },
-  title: { fontSize: 24, fontWeight: '800' },
-  subtitle: { fontSize: 13, marginTop: 2, marginBottom: 14 },
-  card: { borderWidth: 1, padding: 16, marginBottom: 14 },
-  sectionTitle: { fontSize: 16, fontWeight: '700', marginBottom: 12 },
-  themeRow: { flexDirection: 'row', gap: 8 },
+  safe: {
+    flex: 1,
+  },
+  flex: {
+    flex: 1,
+  },
+  scrollContent: {
+    padding: 16,
+    paddingBottom: 32,
+  },
+  title: {
+    fontSize: 24,
+    fontWeight: '800',
+  },
+  subtitle: {
+    fontSize: 13,
+    marginTop: 2,
+    marginBottom: 14,
+  },
+  card: {
+    borderWidth: 1,
+    padding: 16,
+    marginBottom: 14,
+  },
+  sectionTitle: {
+    fontSize: 16,
+    fontWeight: '700',
+    marginBottom: 12,
+  },
+  themeRow: {
+    flexDirection: 'row',
+    gap: 8,
+  },
   themeOption: {
     flex: 1,
     minHeight: MIN_TOUCH_TARGET,
@@ -275,7 +305,16 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 6,
   },
-  themeLabel: { fontSize: 14, fontWeight: '600' },
-  infoText: { fontSize: 14, lineHeight: 20, marginBottom: 14 },
-  resetBtn: { marginTop: 2 },
+  themeLabel: {
+    fontSize: 14,
+    fontWeight: '600',
+  },
+  infoText: {
+    fontSize: 14,
+    lineHeight: 20,
+    marginBottom: 14,
+  },
+  resetBtn: {
+    marginTop: 2,
+  },
 });

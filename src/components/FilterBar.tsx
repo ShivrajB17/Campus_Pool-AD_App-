@@ -1,15 +1,9 @@
 import { Ionicons } from '@expo/vector-icons';
 import React, { useState } from 'react';
-import {
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { MIN_TOUCH_TARGET } from '../constants/theme';
 import { useTheme } from '../hooks/useTheme';
+import { triggerLightHaptic } from '../services/haptics';
 import { RideFilters, TimeFilter } from '../types';
 import { hasActiveFilters } from '../utils/filters';
 
@@ -50,16 +44,15 @@ export function FilterBar({
     >
       <View style={styles.headerRow}>
         <Pressable
-          onPress={() => setExpanded((prev) => !prev)}
+          onPress={() => {
+            void triggerLightHaptic();
+            setExpanded((prev) => !prev);
+          }}
           accessibilityRole="button"
           accessibilityLabel={expanded ? 'Collapse filters' : 'Expand filters'}
           style={styles.toggleHeader}
         >
-          <Ionicons
-            name="options-outline"
-            size={18}
-            color={theme.colors.primary}
-          />
+          <Ionicons name="options-outline" size={18} color={theme.colors.primary} />
           <Text style={[styles.headerTitle, { color: theme.colors.text }]}>
             Filters
           </Text>
@@ -76,7 +69,10 @@ export function FilterBar({
 
         {active ? (
           <Pressable
-            onPress={onClearFilters}
+            onPress={() => {
+              void triggerLightHaptic();
+              onClearFilters();
+            }}
             accessibilityRole="button"
             accessibilityLabel="Clear all filters"
             style={styles.clearBtn}
@@ -138,11 +134,7 @@ export function FilterBar({
                 },
               ]}
             >
-              <Ionicons
-                name="flag-outline"
-                size={16}
-                color={theme.colors.textMuted}
-              />
+              <Ionicons name="flag-outline" size={16} color={theme.colors.textMuted} />
               <TextInput
                 value={filters.destination}
                 onChangeText={(text) => onChangeFilters({ destination: text })}
@@ -175,9 +167,10 @@ export function FilterBar({
             keyboardShouldPersistTaps="handled"
           >
             <Pressable
-              onPress={() =>
-                onChangeFilters({ availableOnly: !filters.availableOnly })
-              }
+              onPress={() => {
+                void triggerLightHaptic();
+                onChangeFilters({ availableOnly: !filters.availableOnly });
+              }}
               accessibilityRole="button"
               accessibilityLabel="Only rides with available seats"
               accessibilityState={{ selected: filters.availableOnly }}
@@ -201,9 +194,7 @@ export function FilterBar({
                 }
                 size={15}
                 color={
-                  filters.availableOnly
-                    ? theme.colors.success
-                    : theme.colors.chipText
+                  filters.availableOnly ? theme.colors.success : theme.colors.chipText
                 }
               />
               <Text
@@ -225,7 +216,10 @@ export function FilterBar({
               return (
                 <Pressable
                   key={option.key}
-                  onPress={() => onChangeFilters({ timeRange: option.key })}
+                  onPress={() => {
+                    void triggerLightHaptic();
+                    onChangeFilters({ timeRange: option.key });
+                  }}
                   accessibilityRole="button"
                   accessibilityLabel={`Filter by ${option.label}`}
                   accessibilityState={{ selected }}
@@ -264,7 +258,11 @@ export function FilterBar({
 }
 
 const styles = StyleSheet.create({
-  container: { borderWidth: 1, padding: 12, marginBottom: 12 },
+  container: {
+    borderWidth: 1,
+    padding: 12,
+    marginBottom: 12,
+  },
   headerRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -277,17 +275,35 @@ const styles = StyleSheet.create({
     flex: 1,
     minHeight: MIN_TOUCH_TARGET - 8,
   },
-  headerTitle: { fontSize: 14, fontWeight: '700', marginLeft: 6 },
-  countText: { fontSize: 13, marginLeft: 4 },
-  chevron: { marginLeft: 6 },
+  headerTitle: {
+    fontSize: 14,
+    fontWeight: '700',
+    marginLeft: 6,
+  },
+  countText: {
+    fontSize: 13,
+    marginLeft: 4,
+  },
+  chevron: {
+    marginLeft: 6,
+  },
   clearBtn: {
     minHeight: MIN_TOUCH_TARGET - 8,
     paddingHorizontal: 8,
     justifyContent: 'center',
   },
-  clearText: { fontSize: 13, fontWeight: '700' },
-  body: { marginTop: 8 },
-  inputsRow: { flexDirection: 'row', gap: 8, marginBottom: 10 },
+  clearText: {
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  body: {
+    marginTop: 8,
+  },
+  inputsRow: {
+    flexDirection: 'row',
+    gap: 8,
+    marginBottom: 10,
+  },
   searchBox: {
     flex: 1,
     flexDirection: 'row',
@@ -298,8 +314,15 @@ const styles = StyleSheet.create({
     minHeight: MIN_TOUCH_TARGET,
     gap: 6,
   },
-  searchInput: { flex: 1, fontSize: 14, paddingVertical: 8 },
-  chipsRow: { gap: 8, paddingRight: 4 },
+  searchInput: {
+    flex: 1,
+    fontSize: 14,
+    paddingVertical: 8,
+  },
+  chipsRow: {
+    gap: 8,
+    paddingRight: 4,
+  },
   filterChip: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -310,5 +333,8 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     gap: 5,
   },
-  filterChipText: { fontSize: 13, fontWeight: '600' },
+  filterChipText: {
+    fontSize: 13,
+    fontWeight: '600',
+  },
 });

@@ -4,6 +4,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { CAMPUS_PRESETS } from '../constants/presets';
 import { MIN_TOUCH_TARGET } from '../constants/theme';
 import { useTheme } from '../hooks/useTheme';
+import { triggerLightHaptic } from '../services/haptics';
 
 interface PresetChipsProps {
   selectedValue: string;
@@ -45,9 +46,11 @@ export function PresetChips({
             <Pressable
               key={preset.id}
               onPress={() => {
-                if (!isDisabled) {
-                  onSelect(preset.label);
+                if (isDisabled) {
+                  return;
                 }
+                void triggerLightHaptic();
+                onSelect(preset.label);
               }}
               disabled={isDisabled}
               accessibilityRole="button"
@@ -69,9 +72,7 @@ export function PresetChips({
               <Ionicons
                 name={preset.icon as keyof typeof Ionicons.glyphMap}
                 size={14}
-                color={
-                  isSelected ? theme.colors.chipActiveText : theme.colors.chipText
-                }
+                color={isSelected ? theme.colors.chipActiveText : theme.colors.chipText}
                 style={styles.chipIcon}
               />
               <Text
@@ -95,9 +96,18 @@ export function PresetChips({
 }
 
 const styles = StyleSheet.create({
-  wrapper: { marginBottom: 12 },
-  title: { fontSize: 12, fontWeight: '600', marginBottom: 6 },
-  row: { paddingRight: 8, gap: 8 },
+  wrapper: {
+    marginBottom: 12,
+  },
+  title: {
+    fontSize: 12,
+    fontWeight: '600',
+    marginBottom: 6,
+  },
+  row: {
+    paddingRight: 8,
+    gap: 8,
+  },
   chip: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -107,6 +117,11 @@ const styles = StyleSheet.create({
     borderRadius: 9999,
     borderWidth: 1,
   },
-  chipIcon: { marginRight: 5 },
-  chipText: { fontSize: 13, fontWeight: '600' },
+  chipIcon: {
+    marginRight: 5,
+  },
+  chipText: {
+    fontSize: 13,
+    fontWeight: '600',
+  },
 });

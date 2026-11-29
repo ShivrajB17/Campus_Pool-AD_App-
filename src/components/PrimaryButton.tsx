@@ -11,6 +11,7 @@ import {
 } from 'react-native';
 import { MIN_TOUCH_TARGET } from '../constants/theme';
 import { useTheme } from '../hooks/useTheme';
+import { triggerLightHaptic } from '../services/haptics';
 
 type ButtonVariant = 'primary' | 'secondary' | 'danger' | 'outline' | 'ghost';
 
@@ -23,6 +24,7 @@ interface PrimaryButtonProps {
   icon?: keyof typeof Ionicons.glyphMap;
   style?: StyleProp<ViewStyle>;
   accessibilityLabel?: string;
+  skipHaptic?: boolean;
 }
 
 export function PrimaryButton({
@@ -34,6 +36,7 @@ export function PrimaryButton({
   icon,
   style,
   accessibilityLabel,
+  skipHaptic = false,
 }: PrimaryButtonProps) {
   const { theme } = useTheme();
   const isDisabled = disabled || loading;
@@ -76,13 +79,19 @@ export function PrimaryButton({
 
   const palette = getColors();
 
+  const handlePress = () => {
+    if (isDisabled) {
+      return;
+    }
+    if (!skipHaptic) {
+      void triggerLightHaptic();
+    }
+    onPress();
+  };
+
   return (
     <Pressable
-      onPress={() => {
-        if (!isDisabled) {
-          onPress();
-        }
-      }}
+      onPress={handlePress}
       disabled={isDisabled}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? title}
@@ -104,12 +113,7 @@ export function PrimaryButton({
       ) : (
         <View style={styles.content}>
           {icon ? (
-            <Ionicons
-              name={icon}
-              size={18}
-              color={palette.text}
-              style={styles.icon}
-            />
+            <Ionicons name={icon} size={18} color={palette.text} style={styles.icon} />
           ) : null}
           <Text style={[styles.label, { color: palette.text }]} numberOfLines={1}>
             {title}

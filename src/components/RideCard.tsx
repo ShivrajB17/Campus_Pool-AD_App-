@@ -3,6 +3,7 @@ import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { MIN_TOUCH_TARGET } from '../constants/theme';
 import { useTheme } from '../hooks/useTheme';
+import { triggerLightHaptic } from '../services/haptics';
 import { Ride } from '../types';
 import {
   formatInr,
@@ -43,7 +44,10 @@ export function RideCard({
 
   return (
     <Pressable
-      onPress={onPress}
+      onPress={() => {
+        void triggerLightHaptic();
+        onPress();
+      }}
       accessibilityRole="button"
       accessibilityLabel={`Ride from ${ride.origin} to ${ride.destination}, departing ${formatDepartureTime(
         ride.departureTime
@@ -111,10 +115,7 @@ export function RideCard({
         <View style={styles.rightMeta}>
           {isCreator ? (
             <View
-              style={[
-                styles.roleTag,
-                { backgroundColor: theme.colors.primarySoft },
-              ]}
+              style={[styles.roleTag, { backgroundColor: theme.colors.primarySoft }]}
             >
               <Text style={[styles.roleTagText, { color: theme.colors.primary }]}>
                 Host
@@ -122,10 +123,7 @@ export function RideCard({
             </View>
           ) : isJoined ? (
             <View
-              style={[
-                styles.roleTag,
-                { backgroundColor: theme.colors.successSoft },
-              ]}
+              style={[styles.roleTag, { backgroundColor: theme.colors.successSoft }]}
             >
               <Text style={[styles.roleTagText, { color: theme.colors.success }]}>
                 Joined
@@ -140,9 +138,7 @@ export function RideCard({
       </View>
 
       {quickActionLabel && onQuickAction ? (
-        <View
-          style={[styles.actionRow, { borderTopColor: theme.colors.border }]}
-        >
+        <View style={[styles.actionRow, { borderTopColor: theme.colors.border }]}>
           <Pressable
             onPress={(e) => {
               e.stopPropagation();
@@ -201,23 +197,61 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: 8,
   },
-  timeRow: { flexDirection: 'row', alignItems: 'center', gap: 5, flexShrink: 1 },
-  timeText: { fontSize: 13, fontWeight: '700' },
-  routeRow: { marginBottom: 12 },
-  routeText: { fontSize: 17, fontWeight: '700', lineHeight: 23 },
+  timeRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    flexShrink: 1,
+  },
+  timeText: {
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  routeRow: {
+    marginBottom: 12,
+  },
+  routeText: {
+    fontSize: 17,
+    fontWeight: '700',
+    lineHeight: 23,
+  },
   metaRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'flex-end',
   },
-  fareBlock: { flex: 1 },
-  fareValue: { fontSize: 18, fontWeight: '800' },
-  fareUnit: { fontSize: 13, fontWeight: '500' },
-  totalFareText: { fontSize: 12, marginTop: 2 },
-  rightMeta: { marginLeft: 8, alignItems: 'flex-end' },
-  hostName: { fontSize: 12, fontWeight: '500' },
-  roleTag: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 9999 },
-  roleTagText: { fontSize: 12, fontWeight: '700' },
+  fareBlock: {
+    flex: 1,
+  },
+  fareValue: {
+    fontSize: 18,
+    fontWeight: '800',
+  },
+  fareUnit: {
+    fontSize: 13,
+    fontWeight: '500',
+  },
+  totalFareText: {
+    fontSize: 12,
+    marginTop: 2,
+  },
+  rightMeta: {
+    marginLeft: 8,
+    alignItems: 'flex-end',
+  },
+  hostName: {
+    fontSize: 12,
+    fontWeight: '500',
+  },
+  roleTag: {
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 9999,
+  },
+  roleTagText: {
+    fontSize: 12,
+    fontWeight: '700',
+  },
   actionRow: {
     marginTop: 12,
     paddingTop: 10,
@@ -234,5 +268,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
   },
-  quickActionText: { fontSize: 13, fontWeight: '700' },
+  quickActionText: {
+    fontSize: 13,
+    fontWeight: '700',
+  },
 });

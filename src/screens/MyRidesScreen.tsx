@@ -2,20 +2,18 @@ import { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import { CompositeNavigationProp, useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import React, { useMemo, useState } from 'react';
-import {
-  Alert,
-  FlatList,
-  Pressable,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import { Alert, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { EmptyState, RideCard } from '../components';
 import { MIN_TOUCH_TARGET } from '../constants/theme';
 import { useAppState } from '../hooks/useAppState';
 import { useTheme } from '../hooks/useTheme';
 import { MainTabParamList, RootStackParamList } from '../navigation/types';
+import {
+  triggerErrorHaptic,
+  triggerLightHaptic,
+  triggerWarningHaptic,
+} from '../services/haptics';
 import { MyRidesSegment, Ride } from '../types';
 import { isPastRide } from '../utils/time';
 
@@ -89,8 +87,11 @@ export function MyRidesScreen() {
           onPress: () => {
             const res = cancelRide(ride.id);
             if (!res.ok) {
+              void triggerErrorHaptic();
               Alert.alert('Error', res.error ?? 'Could not cancel ride.');
+              return;
             }
+            void triggerWarningHaptic();
           },
         },
       ]
@@ -109,8 +110,11 @@ export function MyRidesScreen() {
           onPress: () => {
             const res = leaveRide(ride.id);
             if (!res.ok) {
+              void triggerErrorHaptic();
               Alert.alert('Error', res.error ?? 'Could not leave ride.');
+              return;
             }
+            void triggerWarningHaptic();
           },
         },
       ]
@@ -126,12 +130,12 @@ export function MyRidesScreen() {
             onQuickAction: () => handleQuickCancel(item),
           }
         : segment === 'joined'
-        ? {
-            quickActionLabel: 'Leave Ride',
-            quickActionVariant: 'outline' as const,
-            onQuickAction: () => handleQuickLeave(item),
-          }
-        : {};
+          ? {
+              quickActionLabel: 'Leave Ride',
+              quickActionVariant: 'outline' as const,
+              onQuickAction: () => handleQuickLeave(item),
+            }
+          : {};
 
     return (
       <RideCard
@@ -175,9 +179,7 @@ export function MyRidesScreen() {
       style={[styles.safe, { backgroundColor: theme.colors.background }]}
     >
       <View style={styles.header}>
-        <Text style={[styles.title, { color: theme.colors.text }]}>
-          My Rides
-        </Text>
+        <Text style={[styles.title, { color: theme.colors.text }]}>My Rides</Text>
         <Text style={[styles.subtitle, { color: theme.colors.textSecondary }]}>
           Manage rides you created, joined, or completed
         </Text>
@@ -197,7 +199,10 @@ export function MyRidesScreen() {
             return (
               <Pressable
                 key={seg.key}
-                onPress={() => setSegment(seg.key)}
+                onPress={() => {
+                  void triggerLightHaptic();
+                  setSegment(seg.key);
+                }}
                 accessibilityRole="tab"
                 accessibilityLabel={`${seg.label} rides (${count})`}
                 accessibilityState={{ selected: active }}
@@ -213,9 +218,7 @@ export function MyRidesScreen() {
                   style={[
                     styles.segmentText,
                     {
-                      color: active
-                        ? theme.colors.primary
-                        : theme.colors.textSecondary,
+                      color: active ? theme.colors.primary : theme.colors.textSecondary,
                     },
                   ]}
                 >
@@ -247,10 +250,23 @@ export function MyRidesScreen() {
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1 },
-  header: { paddingHorizontal: 16, paddingTop: 8, paddingBottom: 12 },
-  title: { fontSize: 24, fontWeight: '800' },
-  subtitle: { fontSize: 13, marginTop: 2, marginBottom: 14 },
+  safe: {
+    flex: 1,
+  },
+  header: {
+    paddingHorizontal: 16,
+    paddingTop: 8,
+    paddingBottom: 12,
+  },
+  title: {
+    fontSize: 24,
+    fontWeight: '800',
+  },
+  subtitle: {
+    fontSize: 13,
+    marginTop: 2,
+    marginBottom: 14,
+  },
   segmentBar: {
     flexDirection: 'row',
     borderRadius: 12,
@@ -266,6 +282,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingHorizontal: 8,
   },
-  segmentText: { fontSize: 13, fontWeight: '700' },
-  listContent: { paddingHorizontal: 16, paddingBottom: 24 },
+  segmentText: {
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  listContent: {
+    paddingHorizontal: 16,
+    paddingBottom: 24,
+  },
 });

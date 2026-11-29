@@ -1,4 +1,3 @@
-import { Ionicons } from '@expo/vector-icons';
 import React, { useState } from 'react';
 import {
   KeyboardAvoidingView,
@@ -9,9 +8,11 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { Ionicons } from '@expo/vector-icons';
 import { FormInput, PrimaryButton } from '../components';
 import { useAppState } from '../hooks/useAppState';
 import { useTheme } from '../hooks/useTheme';
+import { triggerErrorHaptic, triggerSuccessHaptic } from '../services/haptics';
 import { ProfileFormErrors } from '../types';
 import { hasErrors, validateProfile } from '../utils/validation';
 
@@ -27,21 +28,21 @@ export function OnboardingScreen() {
     const nextErrors = validateProfile(name, phone);
     setErrors(nextErrors);
     if (hasErrors(nextErrors)) {
+      await triggerErrorHaptic();
       return;
     }
 
     setSaving(true);
     try {
       await saveProfile(name, phone);
+      await triggerSuccessHaptic();
     } finally {
       setSaving(false);
     }
   };
 
   return (
-    <SafeAreaView
-      style={[styles.safe, { backgroundColor: theme.colors.background }]}
-    >
+    <SafeAreaView style={[styles.safe, { backgroundColor: theme.colors.background }]}>
       <KeyboardAvoidingView
         style={styles.flex}
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
@@ -51,10 +52,7 @@ export function OnboardingScreen() {
           keyboardShouldPersistTaps="handled"
         >
           <View
-            style={[
-              styles.heroBadge,
-              { backgroundColor: theme.colors.primarySoft },
-            ]}
+            style={[styles.heroBadge, { backgroundColor: theme.colors.primarySoft }]}
           >
             <Ionicons name="car-sport" size={38} color={theme.colors.primary} />
           </View>
@@ -62,11 +60,9 @@ export function OnboardingScreen() {
           <Text style={[styles.title, { color: theme.colors.text }]}>
             Welcome to CampusPool
           </Text>
-          <Text
-            style={[styles.subtitle, { color: theme.colors.textSecondary }]}
-          >
-            Discover, post, and split cab or auto rides with fellow students —
-            fast, simple, and works 100% offline.
+          <Text style={[styles.subtitle, { color: theme.colors.textSecondary }]}>
+            Discover, post, and split cab or auto rides with fellow students — fast,
+            simple, and works 100% offline.
           </Text>
 
           <View
@@ -120,6 +116,7 @@ export function OnboardingScreen() {
               loading={saving}
               icon="arrow-forward"
               style={styles.submitBtn}
+              skipHaptic
             />
           </View>
 
@@ -140,9 +137,17 @@ export function OnboardingScreen() {
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1 },
-  flex: { flex: 1 },
-  scrollContent: { flexGrow: 1, justifyContent: 'center', padding: 20 },
+  safe: {
+    flex: 1,
+  },
+  flex: {
+    flex: 1,
+  },
+  scrollContent: {
+    flexGrow: 1,
+    justifyContent: 'center',
+    padding: 20,
+  },
   heroBadge: {
     width: 72,
     height: 72,
@@ -151,10 +156,23 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: 18,
   },
-  title: { fontSize: 28, fontWeight: '800', marginBottom: 8 },
-  subtitle: { fontSize: 15, lineHeight: 22, marginBottom: 24 },
-  card: { borderWidth: 1, padding: 18 },
-  submitBtn: { marginTop: 6 },
+  title: {
+    fontSize: 28,
+    fontWeight: '800',
+    marginBottom: 8,
+  },
+  subtitle: {
+    fontSize: 15,
+    lineHeight: 22,
+    marginBottom: 24,
+  },
+  card: {
+    borderWidth: 1,
+    padding: 18,
+  },
+  submitBtn: {
+    marginTop: 6,
+  },
   offlineNote: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -162,5 +180,7 @@ const styles = StyleSheet.create({
     gap: 6,
     marginTop: 18,
   },
-  offlineText: { fontSize: 13 },
+  offlineText: {
+    fontSize: 13,
+  },
 });

@@ -18,6 +18,7 @@ import { useAppState } from '../hooks/useAppState';
 import { useFilteredRides } from '../hooks/useFilteredRides';
 import { useTheme } from '../hooks/useTheme';
 import { MainTabParamList, RootStackParamList } from '../navigation/types';
+import { triggerLightHaptic } from '../services/haptics';
 import { Ride } from '../types';
 
 type FeedNavProp = CompositeNavigationProp<
@@ -64,9 +65,7 @@ export function RideFeedScreen() {
     >
       <View style={styles.header}>
         <View style={styles.headerText}>
-          <Text style={[styles.title, { color: theme.colors.text }]}>
-            CampusPool
-          </Text>
+          <Text style={[styles.title, { color: theme.colors.text }]}>CampusPool</Text>
           <Text
             style={[styles.subtitle, { color: theme.colors.textSecondary }]}
             numberOfLines={1}
@@ -75,7 +74,10 @@ export function RideFeedScreen() {
           </Text>
         </View>
         <Pressable
-          onPress={() => navigation.navigate('Post')}
+          onPress={() => {
+            void triggerLightHaptic();
+            navigation.navigate('Post');
+          }}
           accessibilityRole="button"
           accessibilityLabel="Post a new ride"
           style={({ pressed }) => [
@@ -140,7 +142,9 @@ export function RideFeedScreen() {
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1 },
+  safe: {
+    flex: 1,
+  },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -149,9 +153,18 @@ const styles = StyleSheet.create({
     paddingTop: 8,
     paddingBottom: 12,
   },
-  headerText: { flex: 1, marginRight: 12 },
-  title: { fontSize: 24, fontWeight: '800' },
-  subtitle: { fontSize: 13, marginTop: 2 },
+  headerText: {
+    flex: 1,
+    marginRight: 12,
+  },
+  title: {
+    fontSize: 24,
+    fontWeight: '800',
+  },
+  subtitle: {
+    fontSize: 13,
+    marginTop: 2,
+  },
   postPill: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -161,6 +174,13 @@ const styles = StyleSheet.create({
     borderRadius: 9999,
     gap: 4,
   },
-  postPillText: { color: '#FFFFFF', fontSize: 14, fontWeight: '700' },
-  listContent: { paddingHorizontal: 16, paddingBottom: 24 },
+  postPillText: {
+    color: '#FFFFFF',
+    fontSize: 14,
+    fontWeight: '700',
+  },
+  listContent: {
+    paddingHorizontal: 16,
+    paddingBottom: 24,
+  },
 });
